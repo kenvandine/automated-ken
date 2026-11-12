@@ -28,6 +28,7 @@ from automated_ken_runner.arch import detect_arch
 from automated_ken_runner.config import RunnerConfig
 from automated_ken_runner.deps import ensure_dependencies
 from automated_ken_runner.idle import is_safe_to_claim_job
+from automated_ken_runner.prompts import dismiss_auth_prompts
 from automated_ken_runner.screenshot_capture import ScreenshotCaptureError, capture_screenshot
 from automated_ken_runner.screenshots import analyze_screenshot_png
 
@@ -205,6 +206,7 @@ class RunnerLoop:
 
     def _heartbeat_loop(self) -> None:
         while True:
+            dismiss_auth_prompts()
             try:
                 self._heartbeat()
             except Exception:  # noqa: BLE001 — never let the heartbeat thread die
@@ -434,6 +436,7 @@ class RunnerLoop:
         is identical.
         """
         env = _live_session_env()
+        dismiss_auth_prompts()
         if is_console_app:
             if shutil.which(_CONSOLE_TERMINAL) is None:
                 log(
@@ -463,6 +466,8 @@ class RunnerLoop:
             self._wait_for_app_alive(snap_name, timeout=_APP_LAUNCH_TIMEOUT_SECONDS)
             if self._cancel.wait(_APP_SETTLE_SECONDS):
                 raise JobCancelled()
+            dismiss_auth_prompts()
+            time.sleep(1)
             shot_path = tmp_path / "screenshot.png"
             try:
                 raw_png = capture_screenshot(shot_path)
