@@ -39,7 +39,15 @@ from snap_dashboard.lemonade.models import TASK_CONTEXT_SIZES, TASK_MODELS, TASK
 
 logger = logging.getLogger(__name__)
 
-_RELEASES_API = "https://api.github.com/repos/lemonade-sdk/lemonade/releases/latest"
+# Pinned: releases after this are built against glibc 2.43 / OpenSSL 3.2,
+# which the core24 base lacks, so lemond fails to start. Set to "" to
+# track the latest release again once the snap base can run it.
+_PINNED_VERSION = "2026.45.3"
+_RELEASES_API = (
+    f"https://api.github.com/repos/lemonade-sdk/lemonade/releases/tags/v{_PINNED_VERSION}"
+    if _PINNED_VERSION
+    else "https://api.github.com/repos/lemonade-sdk/lemonade/releases/latest"
+)
 _HEALTH_TIMEOUT_SECONDS = 90
 _HEALTH_POLL_INTERVAL = 2
 _PULL_TIMEOUT_SECONDS = 1800  # multi-gigabyte model weights can take a while
