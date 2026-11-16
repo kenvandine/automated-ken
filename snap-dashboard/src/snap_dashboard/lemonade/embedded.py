@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 # Pinned: releases after this are built against glibc 2.43 / OpenSSL 3.2,
 # which the core24 base lacks, so lemond fails to start. Set to "" to
 # track the latest release again once the snap base can run it.
-_PINNED_VERSION = "2026.45.3"
+_PINNED_VERSION = "2026.44.1"
 _RELEASES_API = (
     f"https://api.github.com/repos/lemonade-sdk/lemonade/releases/tags/v{_PINNED_VERSION}"
     if _PINNED_VERSION
