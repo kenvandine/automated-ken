@@ -19,12 +19,16 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import subprocess
 
 logger = logging.getLogger(__name__)
 
 _PROMPT_PROCESS_NAMES = [
     "gcr-prompter",
+    "gcr4-prompter",
+    "gcr-ssh-askpass",
+    "gcr4-ssh-askpass",
     "gnome-keyring-prompt",
     "polkit-gnome-authentication-agent-1",
     "polkit-mate-authentication-agent-1",
@@ -33,6 +37,14 @@ _PROMPT_PROCESS_NAMES = [
     "ssh-askpass",
     "gnome-ssh-askpass",
 ]
+
+
+def _argv0_pattern(name: str) -> str:
+    # ``pkill -x`` compares against the kernel's 15-character process name,
+    # so it silently never matched long names like
+    # ``polkit-gnome-authentication-agent-1``. Match the program name in
+    # argv[0] instead (anchored, so unrelated command lines don't match).
+    return rf"^(\S*/)?{re.escape(name)}( |$)"
 
 
 def dismiss_auth_prompts() -> list[str]:
@@ -46,7 +58,7 @@ def dismiss_auth_prompts() -> list[str]:
     for name in _PROMPT_PROCESS_NAMES:
         try:
             result = subprocess.run(
-                ["pkill", "-TERM", "-u", uid, "-x", name],
+                ["pkill", "-TERM", "-u", uid, "-f", _argv0_pattern(name)],
                 capture_output=True, timeout=5, check=False,
             )
         except (OSError, subprocess.SubprocessError):
