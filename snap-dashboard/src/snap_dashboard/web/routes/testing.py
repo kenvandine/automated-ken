@@ -138,8 +138,24 @@ async def testing_index(request: Request, view: str = "queue") -> HTMLResponse:
         # — see the comment on that route for why this can no longer be
         # done synchronously here.
         prepared = []
+        dismissed_sets = {
+            (d.snap_name, d.version)
+            for d in session.query(PromotionDismissal).filter_by(user_id=user_id).all()
+        }
         for item in snaps_needing_raw:
             snap_name = item["snap"].name
+            if item["can_promote"]:
+                # Already dismissed, or every architecture already promoted
+                # (stable channel-map data can lag behind): nothing to do.
+                if (snap_name, item["version"]) in dismissed_sets:
+                    continue
+                set_members = candidate_release_set(
+                    session, user_id, snap_name, item["version"]
+                )
+                if set_members and all(
+                    member_state(m) == PROMOTED for m in set_members
+                ):
+                    continue
             # One existing run per architecture in this group, so the row
             # can show "amd64: passed, arm64: pending" instead of only ever
             # reflecting one architecture's state.
